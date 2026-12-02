@@ -92,6 +92,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       amountTendered: body.amount_tendered ?? null,
       discount: body.discount,
       discountReason: body.discount_reason ?? null,
+      giftPacking: body.gift_packing ?? null,
       customerPhone: body.customer_phone ?? null,
       customerName: body.customer_name ?? null,
       terminalId: body.terminal_id ?? null,

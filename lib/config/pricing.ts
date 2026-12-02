@@ -74,3 +74,29 @@ export function isValidSellingPrice(price: number): boolean {
 export function isValidGSTRate(rate: unknown): rate is GSTRate {
   return VALID_GST_RATES.includes(rate as GSTRate);
 }
+
+/**
+ * Optional gift packing, charged on top of the bill.
+ *
+ * The amounts are mirrored in create_sale() (migration 0004), which is what
+ * actually charges them — the client only says which option was chosen.
+ */
+export type GiftPacking = 'BOX' | 'NO_BOX';
+
+export const GIFT_PACKING_OPTIONS: Record<
+  GiftPacking,
+  { label: string; receiptLabel: string; charge: number }
+> = {
+  // receiptLabel must fit the 26-column browser receipt beside "Rs.30.00".
+  BOX: { label: 'Gift packing (with box)', receiptLabel: 'GIFT PACK + BOX', charge: 30 },
+  NO_BOX: { label: 'Gift packing (without box)', receiptLabel: 'GIFT PACK NO BOX', charge: 20 },
+};
+
+export function isGiftPacking(value: unknown): value is GiftPacking {
+  return value === 'BOX' || value === 'NO_BOX';
+}
+
+/** Rupees charged for the chosen gift packing; 0 when none. */
+export function giftPackingCharge(option: GiftPacking | null | undefined): number {
+  return option ? GIFT_PACKING_OPTIONS[option].charge : 0;
+}

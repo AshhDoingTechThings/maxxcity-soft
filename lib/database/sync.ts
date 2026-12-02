@@ -108,6 +108,7 @@ function toSyncPayload(sale: OfflineSale) {
     amount_tendered: sale.amount_tendered,
     discount: sale.discount,
     discount_reason: sale.discount_reason,
+    gift_packing: sale.gift_packing ?? null,
     customer_phone: sale.customer_phone,
     customer_name: sale.customer_name,
     // Only product_id and qty cross the wire. The server derives price, GST

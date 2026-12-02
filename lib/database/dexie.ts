@@ -14,6 +14,7 @@
 
 import Dexie, { type Table } from 'dexie';
 import type { CartItem, PaymentMethod } from '@/types';
+import type { GiftPacking } from '@/lib/config/pricing';
 
 export type SyncFlag = 0 | 1;
 
@@ -41,6 +42,8 @@ export interface OfflineSale {
   total_tax: number;
   discount: number;
   discount_reason: string | null;
+  /** Optional gift packing; absent on sales saved before it existed. */
+  gift_packing?: GiftPacking | null;
   grand_total: number;
   total_items: number;
   payment_method: PaymentMethod;

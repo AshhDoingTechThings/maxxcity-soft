@@ -146,6 +146,7 @@ export const createSaleSchema = z.object({
   amount_tendered: moneySchema.optional().nullable(),
   discount: moneySchema.default(0),
   discount_reason: z.string().trim().max(300).optional().nullable(),
+  gift_packing: z.enum(['BOX', 'NO_BOX']).optional().nullable(),
   customer_phone: phoneSchema.optional().nullable(),
   customer_name: z.string().trim().max(120).optional().nullable(),
   terminal_id: z.string().trim().max(32).optional().nullable(),

@@ -11,7 +11,7 @@
 import 'server-only';
 
 import { createServiceRoleClient } from '@/lib/database/supabase-server';
-import { DEFAULT_PRODUCT_PRICE } from '@/lib/config/pricing';
+import { DEFAULT_PRODUCT_PRICE, type GiftPacking } from '@/lib/config/pricing';
 import { maxDiscountFor } from '@/lib/auth/rbac';
 import { ApiError } from '@/lib/auth/guard';
 import { roundMoney } from '@/lib/money';
@@ -32,6 +32,7 @@ export interface CreateSaleInput {
   amountTendered?: number | null;
   discount?: number;
   discountReason?: string | null;
+  giftPacking?: GiftPacking | null;
   customerPhone?: string | null;
   customerName?: string | null;
   terminalId?: string | null;
@@ -49,6 +50,8 @@ export interface CreateSaleResult {
   total_sgst: number;
   total_tax: number;
   discount: number;
+  gift_packing?: GiftPacking | null;
+  gift_packing_charge?: number;
   grand_total: number;
   total_items: number;
   change_due: number | null;
@@ -194,6 +197,9 @@ export async function createSale(input: CreateSaleInput): Promise<CreateSaleResu
     p_is_offline: input.isOffline ?? false,
     p_discount_reason: input.discountReason ?? null,
     p_payment_status: 'COMPLETED',
+    // Sent only when chosen, so ordinary bills keep working against a
+    // database that has not yet had migration 0004 applied.
+    ...(input.giftPacking ? { p_gift_packing: input.giftPacking } : {}),
   });
 
   if (error) {
