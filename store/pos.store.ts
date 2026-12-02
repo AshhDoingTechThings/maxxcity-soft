@@ -14,7 +14,8 @@ import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import type { CartItem, HeldBill, Shift, PaymentMethod, Product, UserRole } from '@/types';
 import { calculateGST, calculateLineGST, calculateCartTotals } from '@/lib/backend/gst';
-import { resolveSellingPrice } from '@/lib/config/pricing';
+import { resolveSellingPrice, giftPackingCharge, type GiftPacking } from '@/lib/config/pricing';
+import { toPaise, toRupees } from '@/lib/money';
 import {
   saveHeldBill as persistHeldBill,
   getHeldBills as loadHeldBills,
@@ -32,6 +33,7 @@ interface POSState {
   cart: CartItem[];
   discount: number;
   discountReason: string;
+  giftPacking: GiftPacking | null;
 
   // ─ Shift ─
   activeShift: Shift | null;
@@ -54,6 +56,7 @@ interface POSState {
   removeFromCart: (cartItemId: string) => void;
   clearCart: () => void;
   setDiscount: (discount: number, reason?: string) => void;
+  setGiftPacking: (option: GiftPacking | null) => void;
   /** Refresh cached stock after a catalogue reload so warnings stay accurate. */
   syncStockLevels: (products: Product[]) => void;
 
@@ -81,6 +84,7 @@ interface POSState {
     totalSGST: number;
     totalTax: number;
     discount: number;
+    giftPackingCharge: number;
     grandTotal: number;
     itemCount: number;
     lineCount: number;
@@ -100,6 +104,7 @@ export const usePOSStore = create<POSState>((set, get) => ({
   cart: [],
   discount: 0,
   discountReason: '',
+  giftPacking: null,
   activeShift: null,
   heldBills: [],
   cashierId: null,
@@ -203,10 +208,12 @@ export const usePOSStore = create<POSState>((set, get) => ({
   removeFromCart: (cartItemId) =>
     set((state) => ({ cart: state.cart.filter((item) => item.id !== cartItemId) })),
 
-  clearCart: () => set({ cart: [], discount: 0, discountReason: '' }),
+  clearCart: () => set({ cart: [], discount: 0, discountReason: '', giftPacking: null }),
 
   setDiscount: (discount, reason = '') =>
     set({ discount: Math.max(0, discount), discountReason: reason }),
+
+  setGiftPacking: (option) => set({ giftPacking: option }),
 
   syncStockLevels: (products) => {
     const byId = new Map(products.map((p) => [p.id, p.stock_qty]));
@@ -277,7 +284,13 @@ export const usePOSStore = create<POSState>((set, get) => ({
       held_at: bill.held_at,
     });
 
-    set({ heldBills: [bill, ...heldBills], cart: [], discount: 0, discountReason: '' });
+    set({
+      heldBills: [bill, ...heldBills],
+      cart: [],
+      discount: 0,
+      discountReason: '',
+      giftPacking: null,
+    });
     return bill;
   },
 
@@ -317,6 +330,7 @@ export const usePOSStore = create<POSState>((set, get) => ({
       cart: [],
       discount: 0,
       discountReason: '',
+      giftPacking: null,
       activeShift: null,
     }),
 
@@ -328,15 +342,17 @@ export const usePOSStore = create<POSState>((set, get) => ({
   // ─── Computed ───
 
   getCartTotals: () => {
-    const { cart, discount } = get();
+    const { cart, discount, giftPacking } = get();
     const totals = calculateCartTotals(cart, discount);
+    const giftCharge = cart.length > 0 ? giftPackingCharge(giftPacking) : 0;
     return {
       subtotal: totals.subtotal,
       totalCGST: totals.total_cgst,
       totalSGST: totals.total_sgst,
       totalTax: totals.total_tax,
       discount: totals.discount,
-      grandTotal: totals.grand_total,
+      giftPackingCharge: giftCharge,
+      grandTotal: toRupees(toPaise(totals.grand_total) + toPaise(giftCharge)),
       itemCount: totals.item_count,
       lineCount: totals.line_count,
     };

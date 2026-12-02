@@ -21,6 +21,7 @@
 import type { PaymentMethod, CartItem, Sale, SaleItem } from '@/types';
 import { STORE_CONFIG } from '@/lib/config/store';
 import { toPaise, toRupees } from '@/lib/money';
+import { GIFT_PACKING_OPTIONS, isGiftPacking, type GiftPacking } from '@/lib/config/pricing';
 
 /**
  * The ONLY data a customer receipt is allowed to carry.
@@ -46,6 +47,9 @@ export interface CustomerReceiptData {
   totalItems: number;
   grandTotal: number;
   discount: number;
+  /** Optional gift packing charge, already included in grandTotal. */
+  giftPacking?: GiftPacking | null;
+  giftPackingCharge?: number;
 
   /** Payment. */
   paymentMethod: PaymentMethod;
@@ -105,7 +109,13 @@ export function buildCustomerReceipt(
     | 'total_cgst'
     | 'total_sgst'
     | 'created_at'
-  > & { cashier_name?: string | null; items?: Array<Pick<SaleItem, 'qty'>> | null; total_items?: number },
+  > & {
+    cashier_name?: string | null;
+    items?: Array<Pick<SaleItem, 'qty'>> | null;
+    total_items?: number;
+    gift_packing?: string | null;
+    gift_packing_charge?: number | null;
+  },
   options: { isReprint?: boolean; cashierName?: string } = {}
 ): CustomerReceiptData {
   const when = new Date(sale.created_at);
@@ -123,6 +133,8 @@ export function buildCustomerReceipt(
     totalItems,
     grandTotal: sale.grand_total,
     discount: sale.discount ?? 0,
+    giftPacking: isGiftPacking(sale.gift_packing) ? sale.gift_packing : null,
+    giftPackingCharge: Number(sale.gift_packing_charge ?? 0),
     paymentMethod: sale.payment_method,
     totalCgst: sale.total_cgst,
     totalSgst: sale.total_sgst,
@@ -143,6 +155,8 @@ export function buildCustomerReceiptFromCart(input: {
   paymentMethod: PaymentMethod;
   grandTotal: number;
   discount?: number;
+  giftPacking?: GiftPacking | null;
+  giftPackingCharge?: number;
   totalCgst?: number;
   totalSgst?: number;
   amountTendered?: number;
@@ -164,6 +178,8 @@ export function buildCustomerReceiptFromCart(input: {
     totalItems,
     grandTotal: input.grandTotal,
     discount: input.discount ?? 0,
+    giftPacking: input.giftPacking ?? null,
+    giftPackingCharge: input.giftPackingCharge ?? 0,
     paymentMethod: input.paymentMethod,
     totalCgst: input.totalCgst,
     totalSgst: input.totalSgst,
@@ -303,6 +319,13 @@ export function renderCustomerReceiptText(
   r += twoColumn('TOTAL PRODUCTS', String(data.totalItems), width);
   if (data.discount > 0) {
     r += twoColumn('DISCOUNT', `-Rs.${data.discount.toFixed(2)}`, width);
+  }
+  if (data.giftPacking && (data.giftPackingCharge ?? 0) > 0) {
+    r += twoColumn(
+      GIFT_PACKING_OPTIONS[data.giftPacking].receiptLabel,
+      `Rs.${(data.giftPackingCharge ?? 0).toFixed(2)}`,
+      width
+    );
   }
   r += twoColumn('TOTAL AMOUNT', `Rs.${data.grandTotal.toFixed(2)}`, width);
   r += rule(width);

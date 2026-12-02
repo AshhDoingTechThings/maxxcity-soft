@@ -33,9 +33,9 @@ export async function GET(
     const { data, error } = await supabase
       .from('sales')
       .select(
-        'id, invoice_number, created_at, cashier_id, total_items, grand_total, discount, ' +
-          'total_cgst, total_sgst, payment_method, amount_tendered, status, ' +
-          'profiles!sales_cashier_id_fkey(name)'
+        // `*` rather than a column list so reprints keep working on a database
+        // that has not yet had migration 0004 (gift packing) applied.
+        '*, profiles!sales_cashier_id_fkey(name)'
       )
       .eq('id', id)
       .maybeSingle();
@@ -50,6 +50,8 @@ export async function GET(
       total_items: number;
       grand_total: number;
       discount: number;
+      gift_packing: string | null;
+      gift_packing_charge: number | null;
       total_cgst: number;
       total_sgst: number;
       payment_method: PaymentMethod;
@@ -71,6 +73,8 @@ export async function GET(
         invoice_number: sale.invoice_number,
         grand_total: Number(sale.grand_total),
         discount: Number(sale.discount ?? 0),
+        gift_packing: sale.gift_packing,
+        gift_packing_charge: Number(sale.gift_packing_charge ?? 0),
         payment_method: sale.payment_method,
         total_cgst: Number(sale.total_cgst),
         total_sgst: Number(sale.total_sgst),

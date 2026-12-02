@@ -30,7 +30,7 @@ import { useSession } from '@/lib/hooks/use-session';
 import { useOnlineStatus, useTerminalId } from '@/lib/hooks/use-connectivity';
 import { api, ApiClientError } from '@/lib/api-client';
 import { formatINR } from '@/lib/money';
-import { DEFAULT_PRODUCT_PRICE } from '@/lib/config/pricing';
+import { DEFAULT_PRODUCT_PRICE, GIFT_PACKING_OPTIONS, type GiftPacking } from '@/lib/config/pricing';
 import { STORE_CONFIG } from '@/lib/config/store';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -451,6 +451,7 @@ export default function POSBillingScreen() {
       amount_tendered: tendered ?? null,
       discount: totals.discount,
       discount_reason: store.discountReason || null,
+      gift_packing: store.giftPacking,
       customer_phone: customerPhone.length === 10 ? customerPhone : null,
       customer_name: customerName || null,
       terminal_id: terminalId,
@@ -465,6 +466,8 @@ export default function POSBillingScreen() {
         total_cgst: number;
         total_sgst: number;
         discount: number;
+        gift_packing?: GiftPacking | null;
+        gift_packing_charge?: number;
         duplicate: boolean;
       }>('/api/sales', payload);
 
@@ -480,6 +483,11 @@ export default function POSBillingScreen() {
         paymentMethod: selectedPayment,
         grandTotal: result.grand_total,
         discount: result.discount,
+        // A replayed sale returns no gift fields; fall back to what the cart chose.
+        giftPacking: result.duplicate ? store.giftPacking : (result.gift_packing ?? null),
+        giftPackingCharge: result.duplicate
+          ? totals.giftPackingCharge
+          : Number(result.gift_packing_charge ?? 0),
         totalCgst: result.total_cgst,
         totalSgst: result.total_sgst,
         amountTendered: tendered,
@@ -537,6 +545,7 @@ export default function POSBillingScreen() {
             total_tax: totals.totalTax,
             discount: totals.discount,
             discount_reason: store.discountReason || null,
+            gift_packing: store.giftPacking,
             grand_total: totals.grandTotal,
             total_items: totals.itemCount,
             payment_method: selectedPayment,
@@ -558,6 +567,8 @@ export default function POSBillingScreen() {
             paymentMethod: selectedPayment,
             grandTotal: totals.grandTotal,
             discount: totals.discount,
+            giftPacking: store.giftPacking,
+            giftPackingCharge: totals.giftPackingCharge,
             totalCgst: totals.totalCGST,
             totalSgst: totals.totalSGST,
             amountTendered: tendered,
@@ -1104,6 +1115,38 @@ export default function POSBillingScreen() {
                     <span>-{formatINR(totals.discount)}</span>
                   </div>
                 )}
+                {totals.giftPackingCharge > 0 && store.giftPacking && (
+                  <div className="flex justify-between font-medium">
+                    <span>{GIFT_PACKING_OPTIONS[store.giftPacking].label}</span>
+                    <span>+{formatINR(totals.giftPackingCharge)}</span>
+                  </div>
+                )}
+              </div>
+              <div className="mt-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase mb-1.5">
+                  Gift Packing
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { value: null, label: 'None' },
+                      { value: 'BOX' as const, label: `With box ₹${GIFT_PACKING_OPTIONS.BOX.charge}` },
+                      { value: 'NO_BOX' as const, label: `No box ₹${GIFT_PACKING_OPTIONS.NO_BOX.charge}` },
+                    ]
+                  ).map(({ value, label }) => (
+                    <Button
+                      key={label}
+                      type="button"
+                      size="sm"
+                      variant={store.giftPacking === value ? 'default' : 'outline'}
+                      className="h-8 px-1 text-[11px]"
+                      disabled={!!outcome}
+                      onClick={() => store.setGiftPacking(value)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
               </div>
               <Separator className="my-3" />
               <div className="flex justify-between items-baseline">
