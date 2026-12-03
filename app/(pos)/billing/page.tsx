@@ -32,6 +32,7 @@ import { api, ApiClientError } from '@/lib/api-client';
 import { formatINR } from '@/lib/money';
 import { DEFAULT_PRODUCT_PRICE, GIFT_PACKING_OPTIONS, type GiftPacking } from '@/lib/config/pricing';
 import { GiftPackStepper } from '@/components/pos/gift-pack-stepper';
+import { BrandMark, BrandWordmark } from '@/components/brand/brand-logo';
 import { STORE_CONFIG } from '@/lib/config/store';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -758,73 +759,83 @@ export default function POSBillingScreen() {
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-background">
-      {/* ══════════ STATUS BAR ══════════ */}
-      <div className="h-10 border-b border-border bg-card px-4 flex items-center justify-between text-xs shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-primary">MaxxCity POS</span>
-          <Badge variant="outline" className="text-[10px] font-mono">
-            {terminalId || '…'}
-          </Badge>
-          {activeShift ? (
-            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px]">
-              Shift open · opened{' '}
-              {new Date(activeShift.opened_at).toLocaleTimeString('en-IN', {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+      {/* ══════════ BRAND HEADER + STATUS ══════════ */}
+      <header className="shrink-0 bg-card">
+        <div className="h-14 px-4 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 pr-3 mr-1 border-r border-border">
+              <BrandMark size={36} />
+              <BrandWordmark className="text-[19px]" />
+            </div>
+            <Badge variant="outline" className="text-[10px] font-mono">
+              {terminalId || '…'}
             </Badge>
-          ) : (
-            <Badge variant="destructive" className="text-[10px] gap-1">
-              <Lock className="w-3 h-3" /> No open shift
-            </Badge>
-          )}
-        </div>
+            {activeShift ? (
+              <Badge className="bg-brand-green/10 text-brand-green-dark border-brand-green/30 text-[10px]">
+                Shift open · opened{' '}
+                {new Date(activeShift.opened_at).toLocaleTimeString('en-IN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Badge>
+            ) : (
+              <Badge variant="destructive" className="text-[10px] gap-1">
+                <Lock className="w-3 h-3" /> No open shift
+              </Badge>
+            )}
+          </div>
 
-        <div className="flex items-center gap-3">
-          {online ? (
-            <span className="flex items-center gap-1 text-emerald-600">
-              <Wifi className="w-3.5 h-3.5" /> Online
+          <div className="flex items-center gap-3">
+            {online ? (
+              <span className="flex items-center gap-1 text-brand-green font-medium">
+                <Wifi className="w-3.5 h-3.5" /> Online
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-amber-600 font-semibold">
+                <WifiOff className="w-3.5 h-3.5" /> Offline — billing continues
+              </span>
+            )}
+
+            {pendingSync > 0 && (
+              <button
+                onClick={() => void forceSync()}
+                className="flex items-center gap-1 text-amber-700 hover:underline"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                {pendingSync} awaiting sync
+              </button>
+            )}
+
+            {isWebSerialSupported() && (
+              <button
+                onClick={async () => {
+                  const connected = await connectPrinter();
+                  setPrinterReady(connected);
+                  toast[connected ? 'success' : 'error'](
+                    connected ? 'Thermal printer connected' : 'Could not connect to the printer'
+                  );
+                }}
+                className={`flex items-center gap-1 hover:underline ${printerReady ? 'text-brand-green' : 'text-muted-foreground'}`}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                {printerReady ? 'Printer ready' : 'Connect printer'}
+              </button>
+            )}
+
+            <span className="text-muted-foreground">
+              {user?.name} · {user?.role}
             </span>
-          ) : (
-            <span className="flex items-center gap-1 text-amber-600 font-semibold">
-              <WifiOff className="w-3.5 h-3.5" /> Offline — billing continues
-            </span>
-          )}
-
-          {pendingSync > 0 && (
             <button
-              onClick={() => void forceSync()}
-              className="flex items-center gap-1 text-amber-700 hover:underline"
+              onClick={() => void logout()}
+              className="text-muted-foreground hover:text-destructive"
+              aria-label="Sign out"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-              {pendingSync} awaiting sync
+              <LogOut className="w-4 h-4" />
             </button>
-          )}
-
-          {isWebSerialSupported() && (
-            <button
-              onClick={async () => {
-                const connected = await connectPrinter();
-                setPrinterReady(connected);
-                toast[connected ? 'success' : 'error'](
-                  connected ? 'Thermal printer connected' : 'Could not connect to the printer'
-                );
-              }}
-              className={`flex items-center gap-1 hover:underline ${printerReady ? 'text-emerald-600' : 'text-muted-foreground'}`}
-            >
-              <Printer className="w-3.5 h-3.5" />
-              {printerReady ? 'Printer ready' : 'Connect printer'}
-            </button>
-          )}
-
-          <span className="text-muted-foreground">
-            {user?.name} · {user?.role}
-          </span>
-          <button onClick={() => void logout()} className="text-muted-foreground hover:text-destructive">
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+          </div>
         </div>
-      </div>
+        <div className="brand-rule" />
+      </header>
 
       <div className="flex-1 flex overflow-hidden">
         {/* ══════════ LEFT — PRODUCT DISCOVERY ══════════ */}
@@ -922,10 +933,10 @@ export default function POSBillingScreen() {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-14 w-14 rounded-full border-2 border-green-300 hover:bg-green-50 hover:border-green-400 transition-all"
+                      className="h-14 w-14 rounded-full border-2 border-brand-green/40 hover:bg-brand-green/10 hover:border-brand-green transition-all"
                       onClick={() => addProduct(quickProduct)}
                     >
-                      <Plus className="w-6 h-6 text-green-600" />
+                      <Plus className="w-6 h-6 text-brand-green" />
                     </Button>
                   </div>
 
@@ -1040,7 +1051,7 @@ export default function POSBillingScreen() {
               <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">
                 Total Amount
               </div>
-              <div className="text-3xl font-black text-primary">{formatINR(totals.grandTotal)}</div>
+              <div className="font-brand text-3xl font-extrabold text-brand-blue">{formatINR(totals.grandTotal)}</div>
             </div>
           </div>
 
@@ -1159,7 +1170,7 @@ export default function POSBillingScreen() {
               <Separator className="my-3" />
               <div className="flex justify-between items-baseline">
                 <span className="font-bold">TOTAL</span>
-                <span className="font-black text-3xl text-primary">
+                <span className="font-brand font-extrabold text-3xl text-brand-blue">
                   {formatINR(totals.grandTotal)}
                 </span>
               </div>
@@ -1210,9 +1221,9 @@ export default function POSBillingScreen() {
             <div className="grid grid-cols-3 gap-2 mb-4">
               {(
                 [
-                  { m: 'CASH' as const, icon: Banknote, cls: 'bg-primary' },
-                  { m: 'UPI' as const, icon: Smartphone, cls: 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600' },
-                  { m: 'CARD' as const, icon: CreditCard, cls: 'bg-purple-600 hover:bg-purple-700 text-white border-purple-600' },
+                  { m: 'CASH' as const, icon: Banknote, cls: 'bg-brand-green hover:bg-brand-green-dark text-white border-brand-green' },
+                  { m: 'UPI' as const, icon: Smartphone, cls: 'bg-brand-blue-bright hover:bg-brand-blue text-white border-brand-blue-bright' },
+                  { m: 'CARD' as const, icon: CreditCard, cls: 'bg-brand-navy hover:bg-brand-deep text-white border-brand-navy' },
                 ]
               ).map(({ m, icon: Icon, cls }) => (
                 <Button
@@ -1273,11 +1284,11 @@ export default function POSBillingScreen() {
 
               {selectedPayment === 'UPI' && (
                 <div className="flex flex-col items-center justify-center space-y-3 pt-2">
-                  <div className="w-32 h-32 bg-white p-2 rounded-xl border-2 border-blue-100 shadow-sm flex items-center justify-center">
-                    <QrCode className="w-full h-full text-blue-600" />
+                  <div className="w-32 h-32 bg-white p-2 rounded-xl border-2 border-brand-blue/15 shadow-sm flex items-center justify-center">
+                    <QrCode className="w-full h-full text-brand-blue" />
                   </div>
                   <div className="text-center">
-                    <p className="font-bold text-sm text-blue-900">
+                    <p className="font-bold text-sm text-brand-navy">
                       Collect {formatINR(totals.grandTotal)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -1314,10 +1325,10 @@ export default function POSBillingScreen() {
                 id="btn-confirm-payment"
                 className={`w-full h-16 text-lg font-bold shadow-lg transition-all ${
                   selectedPayment === 'UPI'
-                    ? 'bg-blue-600 hover:bg-blue-700'
+                    ? 'bg-brand-blue-bright hover:bg-brand-blue'
                     : selectedPayment === 'CARD'
-                      ? 'bg-purple-600 hover:bg-purple-700'
-                      : 'bg-primary hover:bg-primary/90'
+                      ? 'bg-brand-navy hover:bg-brand-deep'
+                      : 'bg-brand-green hover:bg-brand-green-dark'
                 }`}
                 disabled={confirmDisabled}
                 onClick={() => void handlePayment()}
@@ -1345,7 +1356,7 @@ export default function POSBillingScreen() {
               }`}
             >
               {outcome.printed ? (
-                <CheckCircle2 className="w-10 h-10 text-green-600" />
+                <CheckCircle2 className="w-10 h-10 text-brand-green" />
               ) : (
                 <Printer className="w-10 h-10 text-amber-600" />
               )}
