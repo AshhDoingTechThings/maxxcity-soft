@@ -31,6 +31,7 @@ import { useOnlineStatus, useTerminalId } from '@/lib/hooks/use-connectivity';
 import { api, ApiClientError } from '@/lib/api-client';
 import { formatINR } from '@/lib/money';
 import { DEFAULT_PRODUCT_PRICE, GIFT_PACKING_OPTIONS, type GiftPacking } from '@/lib/config/pricing';
+import { GiftPackStepper } from '@/components/pos/gift-pack-stepper';
 import { STORE_CONFIG } from '@/lib/config/store';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -451,7 +452,8 @@ export default function POSBillingScreen() {
       amount_tendered: tendered ?? null,
       discount: totals.discount,
       discount_reason: store.discountReason || null,
-      gift_packing: store.giftPacking,
+      gift_box_qty: cart.length > 0 ? store.giftPacks.box : 0,
+      gift_nobox_qty: cart.length > 0 ? store.giftPacks.noBox : 0,
       customer_phone: customerPhone.length === 10 ? customerPhone : null,
       customer_name: customerName || null,
       terminal_id: terminalId,
@@ -466,8 +468,8 @@ export default function POSBillingScreen() {
         total_cgst: number;
         total_sgst: number;
         discount: number;
-        gift_packing?: GiftPacking | null;
-        gift_packing_charge?: number;
+        gift_box_qty?: number;
+        gift_nobox_qty?: number;
         duplicate: boolean;
       }>('/api/sales', payload);
 
@@ -484,10 +486,10 @@ export default function POSBillingScreen() {
         grandTotal: result.grand_total,
         discount: result.discount,
         // A replayed sale returns no gift fields; fall back to what the cart chose.
-        giftPacking: result.duplicate ? store.giftPacking : (result.gift_packing ?? null),
-        giftPackingCharge: result.duplicate
-          ? totals.giftPackingCharge
-          : Number(result.gift_packing_charge ?? 0),
+        giftBoxQty: result.duplicate ? store.giftPacks.box : Number(result.gift_box_qty ?? 0),
+        giftNoBoxQty: result.duplicate
+          ? store.giftPacks.noBox
+          : Number(result.gift_nobox_qty ?? 0),
         totalCgst: result.total_cgst,
         totalSgst: result.total_sgst,
         amountTendered: tendered,
@@ -545,7 +547,8 @@ export default function POSBillingScreen() {
             total_tax: totals.totalTax,
             discount: totals.discount,
             discount_reason: store.discountReason || null,
-            gift_packing: store.giftPacking,
+            gift_box_qty: store.giftPacks.box,
+            gift_nobox_qty: store.giftPacks.noBox,
             grand_total: totals.grandTotal,
             total_items: totals.itemCount,
             payment_method: selectedPayment,
@@ -567,8 +570,8 @@ export default function POSBillingScreen() {
             paymentMethod: selectedPayment,
             grandTotal: totals.grandTotal,
             discount: totals.discount,
-            giftPacking: store.giftPacking,
-            giftPackingCharge: totals.giftPackingCharge,
+            giftBoxQty: store.giftPacks.box,
+            giftNoBoxQty: store.giftPacks.noBox,
             totalCgst: totals.totalCGST,
             totalSgst: totals.totalSGST,
             amountTendered: tendered,
@@ -1115,36 +1118,41 @@ export default function POSBillingScreen() {
                     <span>-{formatINR(totals.discount)}</span>
                   </div>
                 )}
-                {totals.giftPackingCharge > 0 && store.giftPacking && (
-                  <div className="flex justify-between font-medium">
-                    <span>{GIFT_PACKING_OPTIONS[store.giftPacking].label}</span>
-                    <span>+{formatINR(totals.giftPackingCharge)}</span>
-                  </div>
-                )}
+                {(['BOX', 'NO_BOX'] as const).map((kind) => {
+                  const qty = kind === 'BOX' ? store.giftPacks.box : store.giftPacks.noBox;
+                  if (qty === 0 || cart.length === 0) return null;
+                  const option = GIFT_PACKING_OPTIONS[kind];
+                  return (
+                    <div key={kind} className="flex justify-between font-medium text-brand-green">
+                      <span>
+                        {option.label} × {qty}
+                      </span>
+                      <span>+{formatINR(qty * option.charge)}</span>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase mb-1.5">
-                  Gift Packing
-                </p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(
-                    [
-                      { value: null, label: 'None' },
-                      { value: 'BOX' as const, label: `With box ₹${GIFT_PACKING_OPTIONS.BOX.charge}` },
-                      { value: 'NO_BOX' as const, label: `No box ₹${GIFT_PACKING_OPTIONS.NO_BOX.charge}` },
-                    ]
-                  ).map(({ value, label }) => (
-                    <Button
-                      key={label}
-                      type="button"
-                      size="sm"
-                      variant={store.giftPacking === value ? 'default' : 'outline'}
-                      className="h-8 px-1 text-[11px]"
-                      disabled={!!outcome}
-                      onClick={() => store.setGiftPacking(value)}
-                    >
-                      {label}
-                    </Button>
+              <div className="mt-4 rounded-lg border border-dashed border-brand-green/40 bg-brand-green/[0.04] p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    Gift Packing
+                  </p>
+                  {totals.giftPackingCharge > 0 && (
+                    <span className="text-xs font-semibold text-brand-green">
+                      +{formatINR(totals.giftPackingCharge)}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {(['BOX', 'NO_BOX'] as GiftPacking[]).map((kind) => (
+                    <GiftPackStepper
+                      key={kind}
+                      label={kind === 'BOX' ? 'With box' : 'Without box'}
+                      price={GIFT_PACKING_OPTIONS[kind].charge}
+                      qty={kind === 'BOX' ? store.giftPacks.box : store.giftPacks.noBox}
+                      disabled={!!outcome || cart.length === 0}
+                      onChange={(qty) => store.setGiftPackQty(kind, qty)}
+                    />
                   ))}
                 </div>
               </div>
