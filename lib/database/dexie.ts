@@ -46,6 +46,7 @@ export interface OfflineSale {
   gift_packing?: GiftPacking | null;
   gift_box_qty?: number;
   gift_nobox_qty?: number;
+  gift_bigbox_qty?: number;
   grand_total: number;
   total_items: number;
   payment_method: PaymentMethod;

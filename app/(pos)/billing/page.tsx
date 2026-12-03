@@ -30,7 +30,12 @@ import { useSession } from '@/lib/hooks/use-session';
 import { useOnlineStatus, useTerminalId } from '@/lib/hooks/use-connectivity';
 import { api, ApiClientError } from '@/lib/api-client';
 import { formatINR } from '@/lib/money';
-import { DEFAULT_PRODUCT_PRICE, GIFT_PACKING_OPTIONS, type GiftPacking } from '@/lib/config/pricing';
+import {
+  DEFAULT_PRODUCT_PRICE,
+  GIFT_PACKING_OPTIONS,
+  GIFT_PACK_KINDS,
+  GIFT_PACK_QTY_KEY,
+} from '@/lib/config/pricing';
 import { GiftPackStepper } from '@/components/pos/gift-pack-stepper';
 import { BrandMark, BrandWordmark } from '@/components/brand/brand-logo';
 import { STORE_CONFIG } from '@/lib/config/store';
@@ -455,6 +460,7 @@ export default function POSBillingScreen() {
       discount_reason: store.discountReason || null,
       gift_box_qty: cart.length > 0 ? store.giftPacks.box : 0,
       gift_nobox_qty: cart.length > 0 ? store.giftPacks.noBox : 0,
+      gift_bigbox_qty: cart.length > 0 ? store.giftPacks.bigBox : 0,
       customer_phone: customerPhone.length === 10 ? customerPhone : null,
       customer_name: customerName || null,
       terminal_id: terminalId,
@@ -471,6 +477,7 @@ export default function POSBillingScreen() {
         discount: number;
         gift_box_qty?: number;
         gift_nobox_qty?: number;
+        gift_bigbox_qty?: number;
         duplicate: boolean;
       }>('/api/sales', payload);
 
@@ -487,6 +494,9 @@ export default function POSBillingScreen() {
         grandTotal: result.grand_total,
         discount: result.discount,
         // A replayed sale returns no gift fields; fall back to what the cart chose.
+        giftBigBoxQty: result.duplicate
+          ? store.giftPacks.bigBox
+          : Number(result.gift_bigbox_qty ?? 0),
         giftBoxQty: result.duplicate ? store.giftPacks.box : Number(result.gift_box_qty ?? 0),
         giftNoBoxQty: result.duplicate
           ? store.giftPacks.noBox
@@ -550,6 +560,7 @@ export default function POSBillingScreen() {
             discount_reason: store.discountReason || null,
             gift_box_qty: store.giftPacks.box,
             gift_nobox_qty: store.giftPacks.noBox,
+            gift_bigbox_qty: store.giftPacks.bigBox,
             grand_total: totals.grandTotal,
             total_items: totals.itemCount,
             payment_method: selectedPayment,
@@ -571,6 +582,7 @@ export default function POSBillingScreen() {
             paymentMethod: selectedPayment,
             grandTotal: totals.grandTotal,
             discount: totals.discount,
+            giftBigBoxQty: store.giftPacks.bigBox,
             giftBoxQty: store.giftPacks.box,
             giftNoBoxQty: store.giftPacks.noBox,
             totalCgst: totals.totalCGST,
@@ -1129,8 +1141,8 @@ export default function POSBillingScreen() {
                     <span>-{formatINR(totals.discount)}</span>
                   </div>
                 )}
-                {(['BOX', 'NO_BOX'] as const).map((kind) => {
-                  const qty = kind === 'BOX' ? store.giftPacks.box : store.giftPacks.noBox;
+                {GIFT_PACK_KINDS.map((kind) => {
+                  const qty = store.giftPacks[GIFT_PACK_QTY_KEY[kind]];
                   if (qty === 0 || cart.length === 0) return null;
                   const option = GIFT_PACKING_OPTIONS[kind];
                   return (
@@ -1155,12 +1167,12 @@ export default function POSBillingScreen() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  {(['BOX', 'NO_BOX'] as GiftPacking[]).map((kind) => (
+                  {GIFT_PACK_KINDS.map((kind) => (
                     <GiftPackStepper
                       key={kind}
-                      label={kind === 'BOX' ? 'With box' : 'Without box'}
+                      label={GIFT_PACKING_OPTIONS[kind].shortLabel}
                       price={GIFT_PACKING_OPTIONS[kind].charge}
-                      qty={kind === 'BOX' ? store.giftPacks.box : store.giftPacks.noBox}
+                      qty={store.giftPacks[GIFT_PACK_QTY_KEY[kind]]}
                       disabled={!!outcome || cart.length === 0}
                       onChange={(qty) => store.setGiftPackQty(kind, qty)}
                     />

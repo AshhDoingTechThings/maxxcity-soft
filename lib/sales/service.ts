@@ -54,6 +54,7 @@ export interface CreateSaleResult {
   discount: number;
   gift_box_qty?: number;
   gift_nobox_qty?: number;
+  gift_bigbox_qty?: number;
   gift_packing_charge?: number;
   grand_total: number;
   total_items: number;
@@ -160,13 +161,17 @@ export function authorizeDiscount(
 
 /** create_sale() gift packing arguments, folding a legacy single pack in. */
 export function giftPackParams(input: Pick<CreateSaleInput, 'giftPacking' | 'giftPacks'>) {
+  const bigBox = input.giftPacks?.bigBox ?? 0;
   let box = input.giftPacks?.box ?? 0;
   let noBox = input.giftPacks?.noBox ?? 0;
   if (input.giftPacking === 'BOX') box += 1;
   if (input.giftPacking === 'NO_BOX') noBox += 1;
+  // Only kinds in use are sent, so a bill without big boxes still works on a
+  // database that has not had migration 0006 yet.
   return {
     ...(box > 0 ? { p_gift_box_qty: box } : {}),
     ...(noBox > 0 ? { p_gift_nobox_qty: noBox } : {}),
+    ...(bigBox > 0 ? { p_gift_bigbox_qty: bigBox } : {}),
   };
 }
 

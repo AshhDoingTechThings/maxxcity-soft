@@ -93,7 +93,11 @@ export async function POST(request: Request): Promise<NextResponse> {
       discount: body.discount,
       discountReason: body.discount_reason ?? null,
       giftPacking: body.gift_packing ?? null,
-      giftPacks: { box: body.gift_box_qty, noBox: body.gift_nobox_qty },
+      giftPacks: {
+        bigBox: body.gift_bigbox_qty,
+        box: body.gift_box_qty,
+        noBox: body.gift_nobox_qty,
+      },
       customerPhone: body.customer_phone ?? null,
       customerName: body.customer_name ?? null,
       terminalId: body.terminal_id ?? null,

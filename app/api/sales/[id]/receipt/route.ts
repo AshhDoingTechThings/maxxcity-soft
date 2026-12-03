@@ -53,6 +53,7 @@ export async function GET(
       gift_packing?: string | null;
       gift_box_qty?: number | null;
       gift_nobox_qty?: number | null;
+      gift_bigbox_qty?: number | null;
       total_cgst: number;
       total_sgst: number;
       payment_method: PaymentMethod;
@@ -77,6 +78,7 @@ export async function GET(
         gift_packing: sale.gift_packing ?? null,
         gift_box_qty: sale.gift_box_qty ?? 0,
         gift_nobox_qty: sale.gift_nobox_qty ?? 0,
+        gift_bigbox_qty: sale.gift_bigbox_qty ?? 0,
         payment_method: sale.payment_method,
         total_cgst: Number(sale.total_cgst),
         total_sgst: Number(sale.total_sgst),

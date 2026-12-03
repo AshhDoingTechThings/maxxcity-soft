@@ -78,34 +78,62 @@ export function isValidGSTRate(rate: unknown): rate is GSTRate {
 /**
  * Optional gift packing, charged on top of the bill per pack.
  *
- * The amounts are mirrored in create_sale() (migrations 0004/0005), which is
+ * The amounts are mirrored in create_sale() (migrations 0004-0006), which is
  * what actually charges them — the client only says how many of each.
  */
+export type GiftPackKind = 'BIG_BOX' | 'BOX' | 'NO_BOX';
+
+/** The single pack sent before quantities existed (0004); kept for old offline sales. */
 export type GiftPacking = 'BOX' | 'NO_BOX';
 
 export const GIFT_PACKING_OPTIONS: Record<
-  GiftPacking,
-  { label: string; receiptLabel: string; charge: number }
+  GiftPackKind,
+  { label: string; shortLabel: string; receiptLabel: string; charge: number }
 > = {
   // receiptLabel must fit the 26-column browser receipt beside the amount.
-  BOX: { label: 'Gift packing with box', receiptLabel: 'GIFT PACK+BOX', charge: 30 },
-  NO_BOX: { label: 'Gift packing without box', receiptLabel: 'GIFT PACK', charge: 20 },
+  BIG_BOX: {
+    label: 'Gift packing with big box',
+    shortLabel: 'Big box',
+    receiptLabel: 'GIFT BIG BOX',
+    charge: 40,
+  },
+  BOX: { label: 'Gift packing with box', shortLabel: 'With box', receiptLabel: 'GIFT PACK+BOX', charge: 30 },
+  NO_BOX: {
+    label: 'Gift packing without box',
+    shortLabel: 'Without box',
+    receiptLabel: 'GIFT PACK',
+    charge: 20,
+  },
 };
+
+/** Display and print order: dearest first. */
+export const GIFT_PACK_KINDS: readonly GiftPackKind[] = ['BIG_BOX', 'BOX', 'NO_BOX'];
 
 /** Most packs of one kind on a single bill (matches create_sale()). */
 export const MAX_GIFT_PACKS = 999;
 
 /** How many packs of each kind a bill carries. */
 export interface GiftPackQty {
+  bigBox: number;
   box: number;
   noBox: number;
 }
 
-export const NO_GIFT_PACKS: GiftPackQty = { box: 0, noBox: 0 };
+/** Which GiftPackQty field holds each kind. */
+export const GIFT_PACK_QTY_KEY: Record<GiftPackKind, keyof GiftPackQty> = {
+  BIG_BOX: 'bigBox',
+  BOX: 'box',
+  NO_BOX: 'noBox',
+};
+
+export const NO_GIFT_PACKS: GiftPackQty = { bigBox: 0, box: 0, noBox: 0 };
 
 /** Rupees charged for the gift packs on a bill. */
 export function giftPackingTotal(qty: GiftPackQty): number {
-  return qty.box * GIFT_PACKING_OPTIONS.BOX.charge + qty.noBox * GIFT_PACKING_OPTIONS.NO_BOX.charge;
+  return GIFT_PACK_KINDS.reduce(
+    (sum, kind) => sum + (qty[GIFT_PACK_QTY_KEY[kind]] ?? 0) * GIFT_PACKING_OPTIONS[kind].charge,
+    0
+  );
 }
 
 export function isGiftPacking(value: unknown): value is GiftPacking {

@@ -21,7 +21,7 @@
 import type { PaymentMethod, CartItem, Sale, SaleItem } from '@/types';
 import { STORE_CONFIG } from '@/lib/config/store';
 import { toPaise, toRupees } from '@/lib/money';
-import { GIFT_PACKING_OPTIONS, type GiftPacking } from '@/lib/config/pricing';
+import { GIFT_PACKING_OPTIONS, type GiftPackKind } from '@/lib/config/pricing';
 
 /**
  * The ONLY data a customer receipt is allowed to carry.
@@ -48,6 +48,7 @@ export interface CustomerReceiptData {
   grandTotal: number;
   discount: number;
   /** Gift packs on the bill; their charge is already in grandTotal. */
+  giftBigBoxQty?: number;
   giftBoxQty?: number;
   giftNoBoxQty?: number;
 
@@ -116,6 +117,7 @@ export function buildCustomerReceipt(
     gift_packing?: string | null;
     gift_box_qty?: number | null;
     gift_nobox_qty?: number | null;
+    gift_bigbox_qty?: number | null;
   },
   options: { isReprint?: boolean; cashierName?: string } = {}
 ): CustomerReceiptData {
@@ -135,6 +137,7 @@ export function buildCustomerReceipt(
     grandTotal: sale.grand_total,
     discount: sale.discount ?? 0,
     // Sales from before migration 0005 recorded a single pack as gift_packing.
+    giftBigBoxQty: Number(sale.gift_bigbox_qty ?? 0),
     giftBoxQty: Number(sale.gift_box_qty ?? 0) || (sale.gift_packing === 'BOX' ? 1 : 0),
     giftNoBoxQty: Number(sale.gift_nobox_qty ?? 0) || (sale.gift_packing === 'NO_BOX' ? 1 : 0),
     paymentMethod: sale.payment_method,
@@ -157,6 +160,7 @@ export function buildCustomerReceiptFromCart(input: {
   paymentMethod: PaymentMethod;
   grandTotal: number;
   discount?: number;
+  giftBigBoxQty?: number;
   giftBoxQty?: number;
   giftNoBoxQty?: number;
   totalCgst?: number;
@@ -180,6 +184,7 @@ export function buildCustomerReceiptFromCart(input: {
     totalItems,
     grandTotal: input.grandTotal,
     discount: input.discount ?? 0,
+    giftBigBoxQty: input.giftBigBoxQty ?? 0,
     giftBoxQty: input.giftBoxQty ?? 0,
     giftNoBoxQty: input.giftNoBoxQty ?? 0,
     paymentMethod: input.paymentMethod,
@@ -262,7 +267,7 @@ function rightAlign(text: string, width: number): string {
 
 /** `left   right` on one line; when they cannot share one, `right` drops below. */
 /** One receipt line for a kind of gift pack, e.g. "GIFT PACK+BOX x2   Rs.60.00". */
-function giftPackLine(kind: GiftPacking, qty: number, width: number): string {
+function giftPackLine(kind: GiftPackKind, qty: number, width: number): string {
   if (qty <= 0) return '';
   const option = GIFT_PACKING_OPTIONS[kind];
   return twoColumn(`${option.receiptLabel} x${qty}`, `Rs.${(qty * option.charge).toFixed(2)}`, width);
@@ -329,6 +334,7 @@ export function renderCustomerReceiptText(
   if (data.discount > 0) {
     r += twoColumn('DISCOUNT', `-Rs.${data.discount.toFixed(2)}`, width);
   }
+  r += giftPackLine('BIG_BOX', data.giftBigBoxQty ?? 0, width);
   r += giftPackLine('BOX', data.giftBoxQty ?? 0, width);
   r += giftPackLine('NO_BOX', data.giftNoBoxQty ?? 0, width);
   r += twoColumn('TOTAL AMOUNT', `Rs.${data.grandTotal.toFixed(2)}`, width);

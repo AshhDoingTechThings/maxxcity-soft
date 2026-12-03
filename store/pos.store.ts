@@ -19,7 +19,8 @@ import {
   giftPackingTotal,
   MAX_GIFT_PACKS,
   NO_GIFT_PACKS,
-  type GiftPacking,
+  GIFT_PACK_QTY_KEY,
+  type GiftPackKind,
   type GiftPackQty,
 } from '@/lib/config/pricing';
 import { toPaise, toRupees } from '@/lib/money';
@@ -63,7 +64,7 @@ interface POSState {
   removeFromCart: (cartItemId: string) => void;
   clearCart: () => void;
   setDiscount: (discount: number, reason?: string) => void;
-  setGiftPackQty: (kind: GiftPacking, qty: number) => void;
+  setGiftPackQty: (kind: GiftPackKind, qty: number) => void;
   /** Refresh cached stock after a catalogue reload so warnings stay accurate. */
   syncStockLevels: (products: Product[]) => void;
 
@@ -223,7 +224,7 @@ export const usePOSStore = create<POSState>((set, get) => ({
   setGiftPackQty: (kind, qty) => {
     const clean = Math.min(MAX_GIFT_PACKS, Math.max(0, Math.floor(qty || 0)));
     set((state) => ({
-      giftPacks: kind === 'BOX' ? { ...state.giftPacks, box: clean } : { ...state.giftPacks, noBox: clean },
+      giftPacks: { ...state.giftPacks, [GIFT_PACK_QTY_KEY[kind]]: clean },
     }));
   },
 
