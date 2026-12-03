@@ -170,7 +170,7 @@ DO $$ DECLARE v_sale UUID; v_item UUID; r JSONB; st INT; BEGIN
     CASE WHEN r->>'sale_status'='RETURNED' THEN 'PASS —' ELSE 'FAIL —' END;
 END $$;
 
--- Gift packing (0004/0005): charged per pack on top of the goods.
+-- Gift packing (0004-0006): charged per pack on top of the goods.
 DO $$ DECLARE r JSONB; v_shift_before NUMERIC; BEGIN
   SELECT total_sales INTO v_shift_before FROM shifts WHERE id='33333333-3333-4333-8333-333333333333';
   r := create_sale('g1','11111111-1111-4111-8111-111111111111',
@@ -193,6 +193,17 @@ DO $$ DECLARE r JSONB; v_shift_before NUMERIC; BEGIN
   RAISE NOTICE '% legacy single gift pack still charged (got %)',
     CASE WHEN (r->>'grand_total')::numeric=119.00
           AND (SELECT gift_nobox_qty=1 FROM sales WHERE client_sale_id='g2')
+         THEN 'PASS —' ELSE 'FAIL —' END, r->>'grand_total';
+
+  r := create_sale('g5','11111111-1111-4111-8111-111111111111',
+    '33333333-3333-4333-8333-333333333333','CASH',
+    '[{"product_id":"22222222-2222-4222-8222-222222222223","qty":1}]'::jsonb,
+    99,0,NULL,'T1',300, p_gift_box_qty => 1, p_gift_nobox_qty => 1, p_gift_bigbox_qty => 2);
+  RAISE NOTICE '% 2 big-box packs at 40 plus one of each other kind add 130 (got %)',
+    CASE WHEN (r->>'grand_total')::numeric=229.00
+          AND (r->>'gift_packing_charge')::numeric=130.00
+          AND (r->>'change_due')::numeric=71.00
+          AND (SELECT gift_bigbox_qty=2 FROM sales WHERE client_sale_id='g5')
          THEN 'PASS —' ELSE 'FAIL —' END, r->>'grand_total';
 
   BEGIN
