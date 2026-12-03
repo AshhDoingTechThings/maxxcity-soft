@@ -1,19 +1,19 @@
 {
-  "name": "MaxxCity Mall POS",
+  "name": "MaxxCity Mart POS",
   "short_name": "MaxxCity POS",
-  "description": "Billing, inventory and business management for MaxxCity Mall, Adilabad",
+  "description": "Billing, inventory and business management for MaxxCity Mart, Adilabad",
   "start_url": "/billing",
   "scope": "/",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#F7F5F0",
-  "theme_color": "#1B5E20",
+  "background_color": "#F4F7FB",
+  "theme_color": "#0154A6",
   "categories": ["business", "productivity"],
   "icons": [
     {
-      "src": "/icons/maxxcity.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/brand/maxxcity-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     },
     {

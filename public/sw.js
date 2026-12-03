@@ -19,11 +19,18 @@
  * which the app controls and prunes.
  */
 
-const CACHE_VERSION = 'maxxcity-v1';
+// Bumped for the MaxxCity Mart rebrand so terminals drop the old icon/manifest.
+const CACHE_VERSION = 'maxxcity-v2';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
-const SHELL_URLS = ['/offline.html', '/manifest.webmanifest', '/icons/maxxcity.svg'];
+const SHELL_URLS = [
+  '/offline.html',
+  '/manifest.webmanifest',
+  '/icons/maxxcity.svg',
+  '/brand/maxxcity-mark.png',
+  '/brand/maxxcity-mart-logo.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
