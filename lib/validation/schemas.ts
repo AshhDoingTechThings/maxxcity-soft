@@ -146,7 +146,10 @@ export const createSaleSchema = z.object({
   amount_tendered: moneySchema.optional().nullable(),
   discount: moneySchema.default(0),
   discount_reason: z.string().trim().max(300).optional().nullable(),
+  /** Legacy single pack, still sent by offline sales saved before quantities. */
   gift_packing: z.enum(['BOX', 'NO_BOX']).optional().nullable(),
+  gift_box_qty: z.number().int().min(0).max(999).default(0),
+  gift_nobox_qty: z.number().int().min(0).max(999).default(0),
   customer_phone: phoneSchema.optional().nullable(),
   customer_name: z.string().trim().max(120).optional().nullable(),
   terminal_id: z.string().trim().max(32).optional().nullable(),

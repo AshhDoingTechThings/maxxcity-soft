@@ -170,6 +170,48 @@ DO $$ DECLARE v_sale UUID; v_item UUID; r JSONB; st INT; BEGIN
     CASE WHEN r->>'sale_status'='RETURNED' THEN 'PASS —' ELSE 'FAIL —' END;
 END $$;
 
+-- Gift packing (0004/0005): charged per pack on top of the goods.
+DO $$ DECLARE r JSONB; v_shift_before NUMERIC; BEGIN
+  SELECT total_sales INTO v_shift_before FROM shifts WHERE id='33333333-3333-4333-8333-333333333333';
+  r := create_sale('g1','11111111-1111-4111-8111-111111111111',
+    '33333333-3333-4333-8333-333333333333','CASH',
+    '[{"product_id":"22222222-2222-4222-8222-222222222223","qty":1}]'::jsonb,
+    99,0,NULL,'T1',500, p_gift_box_qty => 2, p_gift_nobox_qty => 3);
+  RAISE NOTICE '% 2 boxed + 3 unboxed gift packs add 120 to a 99 bill (got %)',
+    CASE WHEN (r->>'grand_total')::numeric=219.00
+          AND (r->>'gift_packing_charge')::numeric=120.00
+          AND (r->>'change_due')::numeric=281.00
+          AND (SELECT gift_box_qty=2 AND gift_nobox_qty=3 FROM sales WHERE client_sale_id='g1')
+          AND (SELECT amount=219.00 FROM payments WHERE sale_id=(r->>'sale_id')::uuid)
+          AND (SELECT total_sales FROM shifts WHERE id='33333333-3333-4333-8333-333333333333')=v_shift_before+219
+         THEN 'PASS —' ELSE 'FAIL —' END, r->>'grand_total';
+
+  r := create_sale('g2','11111111-1111-4111-8111-111111111111',
+    '33333333-3333-4333-8333-333333333333','UPI',
+    '[{"product_id":"22222222-2222-4222-8222-222222222223","qty":1}]'::jsonb,
+    99,0,NULL,'T1',NULL, p_gift_packing => 'NO_BOX');
+  RAISE NOTICE '% legacy single gift pack still charged (got %)',
+    CASE WHEN (r->>'grand_total')::numeric=119.00
+          AND (SELECT gift_nobox_qty=1 FROM sales WHERE client_sale_id='g2')
+         THEN 'PASS —' ELSE 'FAIL —' END, r->>'grand_total';
+
+  BEGIN
+    PERFORM create_sale('g3','11111111-1111-4111-8111-111111111111',
+      '33333333-3333-4333-8333-333333333333','CASH',
+      '[{"product_id":"22222222-2222-4222-8222-222222222223","qty":1}]'::jsonb,
+      99,0,NULL,'T1',100, p_gift_box_qty => 1);
+    RAISE NOTICE 'FAIL — cash short of goods plus gift packing accepted';
+  EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'PASS — cash must cover the gift packing too'; END;
+
+  BEGIN
+    PERFORM create_sale('g4','11111111-1111-4111-8111-111111111111',
+      '33333333-3333-4333-8333-333333333333','UPI',
+      '[{"product_id":"22222222-2222-4222-8222-222222222223","qty":1}]'::jsonb,
+      99,0,NULL,'T1',NULL, p_gift_box_qty => -1);
+    RAISE NOTICE 'FAIL — negative gift pack count accepted';
+  EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'PASS — negative gift pack count rejected'; END;
+END $$;
+
 -- Shift reconciliation.
 DO $$ DECLARE v JSONB; e NUMERIC; BEGIN
   SELECT expected_cash INTO e FROM shifts WHERE id='33333333-3333-4333-8333-333333333333';

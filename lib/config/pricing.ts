@@ -76,10 +76,10 @@ export function isValidGSTRate(rate: unknown): rate is GSTRate {
 }
 
 /**
- * Optional gift packing, charged on top of the bill.
+ * Optional gift packing, charged on top of the bill per pack.
  *
- * The amounts are mirrored in create_sale() (migration 0004), which is what
- * actually charges them — the client only says which option was chosen.
+ * The amounts are mirrored in create_sale() (migrations 0004/0005), which is
+ * what actually charges them — the client only says how many of each.
  */
 export type GiftPacking = 'BOX' | 'NO_BOX';
 
@@ -87,16 +87,27 @@ export const GIFT_PACKING_OPTIONS: Record<
   GiftPacking,
   { label: string; receiptLabel: string; charge: number }
 > = {
-  // receiptLabel must fit the 26-column browser receipt beside "Rs.30.00".
-  BOX: { label: 'Gift packing (with box)', receiptLabel: 'GIFT PACK + BOX', charge: 30 },
-  NO_BOX: { label: 'Gift packing (without box)', receiptLabel: 'GIFT PACK NO BOX', charge: 20 },
+  // receiptLabel must fit the 26-column browser receipt beside the amount.
+  BOX: { label: 'Gift packing with box', receiptLabel: 'GIFT PACK+BOX', charge: 30 },
+  NO_BOX: { label: 'Gift packing without box', receiptLabel: 'GIFT PACK', charge: 20 },
 };
+
+/** Most packs of one kind on a single bill (matches create_sale()). */
+export const MAX_GIFT_PACKS = 999;
+
+/** How many packs of each kind a bill carries. */
+export interface GiftPackQty {
+  box: number;
+  noBox: number;
+}
+
+export const NO_GIFT_PACKS: GiftPackQty = { box: 0, noBox: 0 };
+
+/** Rupees charged for the gift packs on a bill. */
+export function giftPackingTotal(qty: GiftPackQty): number {
+  return qty.box * GIFT_PACKING_OPTIONS.BOX.charge + qty.noBox * GIFT_PACKING_OPTIONS.NO_BOX.charge;
+}
 
 export function isGiftPacking(value: unknown): value is GiftPacking {
   return value === 'BOX' || value === 'NO_BOX';
-}
-
-/** Rupees charged for the chosen gift packing; 0 when none. */
-export function giftPackingCharge(option: GiftPacking | null | undefined): number {
-  return option ? GIFT_PACKING_OPTIONS[option].charge : 0;
 }

@@ -59,6 +59,7 @@ export const POST = withPermission(
           discount: sale.discount,
           discountReason: sale.discount_reason ?? null,
           giftPacking: sale.gift_packing ?? null,
+          giftPacks: { box: sale.gift_box_qty, noBox: sale.gift_nobox_qty },
           customerPhone: sale.customer_phone ?? null,
           customerName: sale.customer_name ?? null,
           terminalId: sale.terminal_id ?? null,

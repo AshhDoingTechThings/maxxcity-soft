@@ -42,8 +42,10 @@ export interface OfflineSale {
   total_tax: number;
   discount: number;
   discount_reason: string | null;
-  /** Optional gift packing; absent on sales saved before it existed. */
+  /** Legacy single gift pack, on sales saved before quantities existed. */
   gift_packing?: GiftPacking | null;
+  gift_box_qty?: number;
+  gift_nobox_qty?: number;
   grand_total: number;
   total_items: number;
   payment_method: PaymentMethod;

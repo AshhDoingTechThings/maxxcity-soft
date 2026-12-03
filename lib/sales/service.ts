@@ -11,7 +11,7 @@
 import 'server-only';
 
 import { createServiceRoleClient } from '@/lib/database/supabase-server';
-import { DEFAULT_PRODUCT_PRICE, type GiftPacking } from '@/lib/config/pricing';
+import { DEFAULT_PRODUCT_PRICE, type GiftPacking, type GiftPackQty } from '@/lib/config/pricing';
 import { maxDiscountFor } from '@/lib/auth/rbac';
 import { ApiError } from '@/lib/auth/guard';
 import { roundMoney } from '@/lib/money';
@@ -32,7 +32,9 @@ export interface CreateSaleInput {
   amountTendered?: number | null;
   discount?: number;
   discountReason?: string | null;
+  /** Legacy single pack (offline sales saved before quantities). */
   giftPacking?: GiftPacking | null;
+  giftPacks?: GiftPackQty;
   customerPhone?: string | null;
   customerName?: string | null;
   terminalId?: string | null;
@@ -50,7 +52,8 @@ export interface CreateSaleResult {
   total_sgst: number;
   total_tax: number;
   discount: number;
-  gift_packing?: GiftPacking | null;
+  gift_box_qty?: number;
+  gift_nobox_qty?: number;
   gift_packing_charge?: number;
   grand_total: number;
   total_items: number;
@@ -155,6 +158,18 @@ export function authorizeDiscount(
   return discount;
 }
 
+/** create_sale() gift packing arguments, folding a legacy single pack in. */
+export function giftPackParams(input: Pick<CreateSaleInput, 'giftPacking' | 'giftPacks'>) {
+  let box = input.giftPacks?.box ?? 0;
+  let noBox = input.giftPacks?.noBox ?? 0;
+  if (input.giftPacking === 'BOX') box += 1;
+  if (input.giftPacking === 'NO_BOX') noBox += 1;
+  return {
+    ...(box > 0 ? { p_gift_box_qty: box } : {}),
+    ...(noBox > 0 ? { p_gift_nobox_qty: noBox } : {}),
+  };
+}
+
 /**
  * Create a sale.
  *
@@ -197,9 +212,9 @@ export async function createSale(input: CreateSaleInput): Promise<CreateSaleResu
     p_is_offline: input.isOffline ?? false,
     p_discount_reason: input.discountReason ?? null,
     p_payment_status: 'COMPLETED',
-    // Sent only when chosen, so ordinary bills keep working against a
-    // database that has not yet had migration 0004 applied.
-    ...(input.giftPacking ? { p_gift_packing: input.giftPacking } : {}),
+    // Sent only when used, so ordinary bills keep working against a database
+    // that has not yet had migration 0005 applied.
+    ...giftPackParams(input),
   });
 
   if (error) {
