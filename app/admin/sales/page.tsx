@@ -235,7 +235,7 @@ export default function SalesPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Sales History</h1>
+          <h1 className="font-brand text-2xl font-bold text-brand-ink">Sales History</h1>
           <p className="text-muted-foreground text-sm">
             {loading ? 'Loading…' : `${total} transaction(s)`}
           </p>

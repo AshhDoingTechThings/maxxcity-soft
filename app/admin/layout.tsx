@@ -19,7 +19,6 @@ import {
   CreditCard,
   Brain,
   ShoppingCart,
-  Store,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -31,6 +30,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { useAdminStore } from '@/store/admin.store';
 import { useSession } from '@/lib/hooks/use-session';
+import { BrandTile, BrandWordmark } from '@/components/brand/brand-logo';
 import type { Permission } from '@/lib/auth/rbac';
 
 interface NavItem {
@@ -63,23 +63,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen flex bg-background">
       <aside
         className={cn(
-          'fixed left-0 top-0 h-full bg-sidebar text-sidebar-foreground flex flex-col transition-all duration-300 z-50',
+          'fixed left-0 top-0 h-full bg-sidebar bg-gradient-to-b from-brand-deep to-[#071A3D] text-sidebar-foreground flex flex-col transition-all duration-300 z-50',
           sidebarOpen ? 'w-64' : 'w-[68px]'
         )}
       >
-        <div className="h-16 flex items-center px-4 gap-3 shrink-0">
-          <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center shrink-0">
-            <Store className="w-5 h-5 text-white" />
-          </div>
+        <div className={cn('h-[72px] flex items-center gap-3 shrink-0', sidebarOpen ? 'px-4' : 'justify-center')}>
+          <BrandTile size={40} />
           {sidebarOpen && (
             <div className="min-w-0">
-              <h2 className="font-bold text-sm leading-tight truncate">MaxxCity Mall</h2>
-              <p className="text-[10px] text-sidebar-foreground/60">Admin Panel</p>
+              <BrandWordmark tone="dark" className="text-lg" />
             </div>
           )}
         </div>
 
-        <Separator className="bg-white/10" />
+        <div className="brand-rule opacity-80" />
 
         <nav className="flex-1 py-3 px-2 space-y-1 overflow-y-auto">
           {visibleItems.map((item) => {
@@ -90,13 +87,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 href={item.href}
                 title={sidebarOpen ? undefined : item.label}
                 className={cn(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all',
+                  'relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all',
                   isActive
-                    ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium'
-                    : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-white/5'
+                    ? 'bg-white/10 text-white font-semibold shadow-sm before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-full before:bg-brand-green-light'
+                    : 'text-sidebar-foreground/70 hover:text-white hover:bg-white/5'
                 )}
               >
-                <item.icon className={cn('w-5 h-5 shrink-0', isActive && 'text-maxx-gold')} />
+                <item.icon className={cn('w-5 h-5 shrink-0', isActive && 'text-[#7FD3A3]')} />
                 {sidebarOpen && <span className="truncate">{item.label}</span>}
               </Link>
             );
@@ -108,7 +105,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {sidebarOpen && user && (
           <div className="px-3 py-2.5">
             <p className="text-xs font-medium truncate">{user.name}</p>
-            <Badge variant="outline" className="text-[9px] mt-1 border-white/20">
+            <Badge variant="outline" className="text-[9px] mt-1 border-brand-green-light/40 text-[#7FD3A3]">
               {user.role}
             </Badge>
           </div>
@@ -118,7 +115,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {can('pos.sell') && (
             <Link
               href="/billing"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-white/5 transition-all"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold bg-brand-green text-white hover:bg-brand-green-dark transition-all"
             >
               <ShoppingCart className="w-5 h-5 shrink-0" />
               {sidebarOpen && <span>POS Billing</span>}

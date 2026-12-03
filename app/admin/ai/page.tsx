@@ -188,7 +188,7 @@ export default function AIPage() {
   return (
     <div className="p-6 space-y-6 max-w-[1500px]">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
+        <h1 className="font-brand text-2xl font-bold text-brand-ink flex items-center gap-2">
           <Brain className="w-6 h-6 text-primary" /> AI Insights
         </h1>
         <p className="text-muted-foreground text-sm">
@@ -335,14 +335,14 @@ export default function AIPage() {
                     <Area
                       dataKey="confidence_high"
                       stroke="none"
-                      fill="#1B5E20"
+                      fill="#0154A6"
                       fillOpacity={0.08}
                       name="Upper estimate"
                     />
                     <Line
                       type="monotone"
                       dataKey="predicted_revenue"
-                      stroke="#1B5E20"
+                      stroke="#0154A6"
                       strokeWidth={3}
                       dot={{ r: 3 }}
                       name="Predicted"

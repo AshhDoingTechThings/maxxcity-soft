@@ -92,24 +92,24 @@ export default function DashboardPage() {
       value: kpis ? formatINR(kpis.revenue) : '—',
       change: kpis?.revenueChange ?? 0,
       icon: IndianRupee,
-      color: 'text-emerald-600',
-      bg: 'bg-emerald-50',
+      color: 'text-brand-green',
+      bg: 'bg-brand-green/10',
     },
     {
       title: 'Items Sold',
       value: kpis ? String(kpis.itemsSold) : '—',
       change: kpis?.itemsChange ?? 0,
       icon: ShoppingBag,
-      color: 'text-blue-600',
-      bg: 'bg-blue-50',
+      color: 'text-brand-blue',
+      bg: 'bg-brand-blue/10',
     },
     {
       title: 'Transactions',
       value: kpis ? String(kpis.transactions) : '—',
       change: kpis?.transactionsChange ?? 0,
       icon: Receipt,
-      color: 'text-purple-600',
-      bg: 'bg-purple-50',
+      color: 'text-brand-teal',
+      bg: 'bg-brand-teal/10',
     },
     {
       title: 'Avg Basket',
@@ -128,7 +128,7 @@ export default function DashboardPage() {
     <div className="p-6 space-y-6 max-w-[1600px]">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <h1 className="font-brand text-2xl font-bold text-brand-ink">Dashboard</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             {user ? `Welcome back, ${user.name}.` : ''} Live store overview.
           </p>
@@ -180,7 +180,7 @@ export default function DashboardPage() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">{kpi.title}</p>
-                  <p className="text-2xl font-bold mt-1">{loading ? '…' : kpi.value}</p>
+                  <p className="font-brand text-2xl font-bold mt-1 text-brand-ink">{loading ? '…' : kpi.value}</p>
                   <div className="flex items-center gap-1 mt-2">
                     {kpi.change >= 0 ? (
                       <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
@@ -200,7 +200,7 @@ export default function DashboardPage() {
                 </div>
               </div>
             </CardContent>
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/20 to-primary/5" />
+            <div className="absolute bottom-0 left-0 right-0 brand-rule opacity-60" />
           </Card>
         ))}
       </div>
@@ -233,10 +233,10 @@ export default function DashboardPage() {
                   <Line
                     type="monotone"
                     dataKey="revenue"
-                    stroke="#1B5E20"
+                    stroke="#0154A6"
                     strokeWidth={3}
-                    dot={{ fill: '#1B5E20', r: 3 }}
-                    activeDot={{ r: 6, fill: '#E8A000' }}
+                    dot={{ fill: '#0154A6', r: 3 }}
+                    activeDot={{ r: 6, fill: '#058D4C' }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -265,8 +265,8 @@ export default function DashboardPage() {
                         background: d.isShandy
                           ? 'linear-gradient(90deg, #E8A000, #FFB300)'
                           : d.isPeak
-                            ? 'linear-gradient(90deg, #1B5E20, #4CAF50)'
-                            : 'rgba(27, 94, 32, 0.45)',
+                            ? 'linear-gradient(90deg, #0154A6, #058D4C)'
+                            : 'rgba(1, 84, 166, 0.35)',
                       }}
                     />
                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium">

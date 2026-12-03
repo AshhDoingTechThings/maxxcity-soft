@@ -90,9 +90,10 @@ interface FullReport {
 }
 
 const PAYMENT_COLORS: Record<string, string> = {
-  CASH: '#1B5E20',
-  UPI: '#E8A000',
-  CARD: '#2196F3',
+  // Same colours as the POS payment buttons.
+  CASH: '#058D4C',
+  UPI: '#0271D0',
+  CARD: '#013A82',
 };
 
 export default function ReportsPage() {
@@ -192,7 +193,7 @@ export default function ReportsPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Reports &amp; Analytics</h1>
+          <h1 className="font-brand text-2xl font-bold text-brand-ink">Reports &amp; Analytics</h1>
           <p className="text-muted-foreground text-sm">
             {report
               ? `${new Date(report.meta.from).toLocaleDateString('en-IN')} – ${new Date(report.meta.to).toLocaleDateString('en-IN')}`
@@ -320,7 +321,7 @@ export default function ReportsPage() {
                   <Tooltip
                     formatter={(value: unknown) => [formatINR(Number(value ?? 0)), 'Revenue']}
                   />
-                  <Bar dataKey="revenue" fill="#1B5E20" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="revenue" fill="#0154A6" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

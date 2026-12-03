@@ -106,7 +106,7 @@ export default function AuditPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="font-brand text-2xl font-bold text-brand-ink flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-primary" /> Audit Log
           </h1>
           <p className="text-muted-foreground text-sm">
